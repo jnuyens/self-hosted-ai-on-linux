@@ -1,0 +1,19 @@
+# Model weights are never committed. They are fetched via scripts/prefetch.sh
+# from the pins in models.yaml.
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+models/
+.cache/
+
+# Generated from models.yaml
+MODELS.md
+models.env
+
+# Participant scratch space
+output/
+*.log
+.venv/
+__pycache__/

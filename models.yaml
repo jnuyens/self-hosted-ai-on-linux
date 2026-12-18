@@ -1,0 +1,44 @@
+# Model manifest for Self-Hosted AI on Linux.
+#
+# This is the ONLY hand-edited model source. MODELS.md and models.env are generated
+# from it. Every exercise refers to models through this file, so refreshing a stale
+# pin is a one-file change.
+#
+# Rules:
+#   - Pin by revision (full commit hash), never by branch or tag.
+#   - Record sha256 for every file the exercises use.
+#   - Pin container images by digest, never by :latest.
+#   - Record the licence and whether it permits commercial use by an EU-domiciled
+#     company. Some model licences exclude the EU.
+#
+# Status: SKELETON. Pins are filled during the hardware baseline phase and refreshed
+# before the course runs.
+
+version: 0
+pinned_at: null          # ISO date of the last full pin refresh
+refresh_due: 2027-03-15  # freeze date before the April 2027 course run
+
+defaults:
+  cache_dir: /srv/course-models
+  offline: true          # exercises run with the hub offline; prefetch fills the cache
+
+models: []
+  # - id: example-7b-instruct
+  #   purpose: Chapter 2, first local inference
+  #   repo: org/Example-7B-Instruct-GGUF
+  #   revision: 0000000000000000000000000000000000000000
+  #   files:
+  #     - name: Example-7B-Instruct-Q4_K_M.gguf
+  #       sha256: 0000000000000000000000000000000000000000000000000000000000000000
+  #       size_gb: 4.4
+  #   licence: apache-2.0
+  #   commercial_use_eu: true
+  #   tracks: [cuda, strix]
+  #   chapters: [2]
+
+images: []
+  # - id: llama-cpp-strix
+  #   purpose: Chapter 2, Track B inference without compiling
+  #   ref: docker.io/example/image
+  #   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  #   tracks: [strix]
