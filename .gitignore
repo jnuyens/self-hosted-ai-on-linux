@@ -8,9 +8,9 @@
 models/
 .cache/
 
-# Generated from models.yaml
-MODELS.md
-models.env
+# MODELS.md and models.env are generated from models.yaml and committed on purpose,
+# so participants get them without running a generator. The models-generated-fresh
+# gate keeps them honest.
 
 # Participant scratch space
 output/

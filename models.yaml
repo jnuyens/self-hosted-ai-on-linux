@@ -1,44 +1,172 @@
 # Model manifest for Self-Hosted AI on Linux.
 #
 # This is the ONLY hand-edited model source. MODELS.md and models.env are generated
-# from it. Every exercise refers to models through this file, so refreshing a stale
-# pin is a one-file change.
+# from it (python3 scripts/models.py gen) and committed, so participants never need
+# to run a generator. Every exercise refers to models through roles, so refreshing a
+# stale pin is a one-file change.
 #
 # Rules:
-#   - Pin by revision (full commit hash), never by branch or tag.
-#   - Record sha256 for every file the exercises use.
-#   - Pin container images by digest, never by :latest.
+#   - Pin by revision (full 40 character commit hash), never by branch or tag.
+#   - Record sha256 (64 hex) for every file the exercises use.
+#   - Quote every hash and digest. Unquoted, YAML can read an all-digit hash as a
+#     number and the check will reject it.
+#   - Pin container images by digest (sha256: plus 64 hex), never by :latest.
 #   - Record the licence and whether it permits commercial use by an EU-domiciled
 #     company. Some model licences exclude the EU.
+#   - File sizes: size_bytes (exact) or size_gb (approximate). Either is accepted.
+#   - A role names one logical model per track. Exercises use the role, never a file
+#     name, so the same exercise text can pin a different model on each track.
 #
-# Status: SKELETON. Pins are filled during the hardware baseline phase and refreshed
-# before the course runs.
+# Draft versus strict: `models.py check` accepts placeholder all-zero pins while
+# pinned_at is null. `models.py check --strict` rejects them, rejects a null
+# pinned_at and rejects a manifest past its refresh_due date. Releases run strict.
+#
+# Status: pinned on 2026-12-27. Every revision, file hash and image digest below was
+# read from the hub tree API or the registry on that day, not copied from a document.
+# Pre-seed size for the six model files listed here: 39,132,112,320 bytes (36.4 GiB,
+# 39.1 GB), so the cache disk needs at least that much free plus room for the images.
+# The 9B repository was last modified in March 2026, so it will be about thirteen months
+# old when the course runs. Every pin is refreshed again before the freeze date, and a
+# stale pin is a one-file fix here.
+#
+# Licences: for each model the licence text was read in the upstream model repository
+# (the LICENSE file of the base model), because the licence tag on a GGUF repository is
+# set by whoever uploaded it and is not evidence. All three are the Apache License 2.0,
+# which matches the tag, and none carries a clause that excludes EU companies or limits
+# commercial use. Read on 2026-12-27. The GGUF repositories themselves ship no LICENSE
+# file, only a README that repeats the tag, so the upstream LICENSE is the text relied on.
 
-version: 0
-pinned_at: null          # ISO date of the last full pin refresh
+version: 1
+pinned_at: 2026-12-27    # ISO date of the last full pin refresh
 refresh_due: 2027-03-15  # freeze date before the April 2027 course run
 
 defaults:
   cache_dir: /srv/course-models
   offline: true          # exercises run with the hub offline; prefetch fills the cache
 
-models: []
-  # - id: example-7b-instruct
-  #   purpose: Chapter 2, first local inference
-  #   repo: org/Example-7B-Instruct-GGUF
-  #   revision: 0000000000000000000000000000000000000000
-  #   files:
-  #     - name: Example-7B-Instruct-Q4_K_M.gguf
-  #       sha256: 0000000000000000000000000000000000000000000000000000000000000000
-  #       size_gb: 4.4
-  #   licence: apache-2.0
-  #   commercial_use_eu: true
-  #   tracks: [cuda, strix]
-  #   chapters: [2]
+models:
+  # Smoke model: the one the preflight, the offline proof and the reset check load,
+  # because it is small enough to load a dozen times in a day. Same repository the
+  # upstream llama.cpp project uses in its own quick start.
+  # Licence read: https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE
+  # (Apache License 2.0, full text, no added terms), 2026-12-27. Agrees with the hub tag.
+  - id: qwen35-08b-q4-0
+    purpose: Smoke test, chapters 1 and 2. Small enough to load many times a day.
+    repo: ggml-org/Qwen3.5-0.8B-GGUF
+    revision: "1c0b5292de5ccd62235595d1557c0d70d46c3d9d"
+    format: gguf
+    quant: Q4_0
+    files:
+      - name: Qwen3.5-0.8B-Q4_0.gguf
+        sha256: "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf"
+        size_bytes: 563036064
+    licence: Apache-2.0
+    commercial_use_eu: true
+    gated: false
+    tracks: [cuda, strix]
+    chapters: [1, 2]
 
-images: []
-  # - id: llama-cpp-strix
-  #   purpose: Chapter 2, Track B inference without compiling
-  #   ref: docker.io/example/image
-  #   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
-  #   tracks: [strix]
+  # Chat baseline for both tracks. Fits a 24 GB card with a long context and fits
+  # unified memory easily.
+  # Licence read: https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE
+  # (Apache License 2.0, full text, no added terms), 2026-12-27. Agrees with the hub tag.
+  - id: qwen35-9b-q4-k-m
+    purpose: Chat baseline for both tracks, chapters 1 and 2.
+    repo: unsloth/Qwen3.5-9B-GGUF
+    revision: "3885219b6810b007914f3a7950a8d1b469d598a5"
+    format: gguf
+    quant: Q4_K_M
+    files:
+      - name: Qwen3.5-9B-Q4_K_M.gguf
+        sha256: "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+        size_bytes: 5680522464
+    licence: Apache-2.0
+    commercial_use_eu: true
+    gated: false
+    tracks: [cuda, strix]
+    chapters: [1, 2]
+
+  # Quantisation ladder: three more rungs from the same repository at the same
+  # revision as the chat baseline, spanning three, five and eight bits. With the Q4_K_M
+  # entry above this gives four rungs of one model for the chapter 2 comparison.
+  # Licence read: same upstream LICENSE as the entry above, 2026-12-27.
+  - id: qwen35-9b-ladder
+    purpose: Quantisation ladder for chapter 2, three, five and eight bit rungs.
+    repo: unsloth/Qwen3.5-9B-GGUF
+    revision: "3885219b6810b007914f3a7950a8d1b469d598a5"
+    format: gguf
+    quant: Q3_K_M-Q5_K_M-Q8_0
+    files:
+      - name: Qwen3.5-9B-Q3_K_M.gguf
+        sha256: "8fed90306e4f019e2bf35f3766470b7bc59ea1a9dae00f5ceb20b43cb5514393"
+        size_bytes: 4673643744
+      - name: Qwen3.5-9B-Q5_K_M.gguf
+        sha256: "dc2a39aef291f91a9116ad214058da0d86eb648743a124bd8c333787c4b9c91c"
+        size_bytes: 6577841376
+      - name: Qwen3.5-9B-Q8_0.gguf
+        sha256: "809626574d0cb43d4becfa56169980da2bb448f2299270f7be443cb89d0a6ae4"
+        size_bytes: 9527502048
+    licence: Apache-2.0
+    commercial_use_eu: true
+    gated: false
+    tracks: [cuda, strix]
+    chapters: [2]
+
+  # Native MXFP4 model, so chapter 2 can show a format that is not a K-quant.
+  # Licence read: https://huggingface.co/openai/gpt-oss-20b/blob/main/LICENSE
+  # (Apache License 2.0, full text, no added terms), 2026-12-27. Agrees with the hub tag.
+  - id: gpt-oss-20b-mxfp4
+    purpose: Native MXFP4 model for chapter 2.
+    repo: ggml-org/gpt-oss-20b-GGUF
+    revision: "41e8a94d15d62070b36cf4553a0250717ecf46b8"
+    format: gguf
+    quant: MXFP4
+    files:
+      - name: gpt-oss-20b-MXFP4.gguf
+        sha256: "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+        size_bytes: 12109566624
+    licence: Apache-2.0
+    commercial_use_eu: true
+    gated: false
+    tracks: [cuda, strix]
+    chapters: [2]
+
+# Dated gap, 2026-12-27: no Track A (cuda) container image is pinned. There is no
+# NVIDIA 24GB machine available to verify one against, and this manifest does not pin
+# a reference nobody has checked. The consequence is that the generated models.env
+# carries model variables but no IMAGE_ variable in its cuda arm, so a script that
+# loops over the pinned images for the cuda track finds an empty list and must say so
+# rather than report success. The gap closes when the NVIDIA 24GB lab image is built,
+# which waits for that hardware, and is finished by the pin refresh before the freeze.
+#
+# The two kyuz0 entries are community built, not published by a hardware vendor. No
+# vendor ROCm image for this chip is current, so the community build is accepted, and
+# the digest pin is what makes that acceptable: the bytes cannot change under the
+# course. Only the stable channels are pinned. The experimental and custom channels of
+# the same repository are deliberately left out.
+images:
+  - id: kyuz0-vulkan-radv
+    purpose: Chapter 2, Track B inference on the Vulkan RADV driver without compiling
+    ref: docker.io/kyuz0/amd-strix-halo-toolboxes
+    digest: "sha256:96b47201bea83ca4bdad8f1577d497688c992f455b2e82fc90706e405ed3e404"
+    tracks: [strix]
+    chapters: [2]
+
+  - id: kyuz0-rocm
+    purpose: Chapter 2, Track B inference on ROCm without compiling
+    ref: docker.io/kyuz0/amd-strix-halo-toolboxes
+    digest: "sha256:6564ce1252a7bb1da0d82abe6675b473c22aace631058e33758cd9e31d61849f"
+    tracks: [strix]
+    chapters: [2]
+
+  - id: llama-cpp-server-vulkan
+    purpose: Chapter 2, Track B Vulkan server image published by the llama.cpp project
+    ref: ghcr.io/ggml-org/llama.cpp
+    digest: "sha256:7b9d34b28eec989a7495b07d865b5268d55087c781453a221d6e818a9b2f9773"
+    tracks: [strix]
+    chapters: [2]
+
+# Roles: exercises name a role, never a file.
+roles:
+  smoke: { cuda: qwen35-08b-q4-0, strix: qwen35-08b-q4-0 }
+  chat-small: { cuda: qwen35-9b-q4-k-m, strix: qwen35-9b-q4-k-m }

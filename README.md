@@ -56,6 +56,9 @@ export TRACK_ID=cuda     # or: strix
 Every model used in the course is pinned by revision and checksum in
 [`models.yaml`](models.yaml). Nothing in the exercises downloads a model implicitly.
 
+[`MODELS.md`](MODELS.md) lists the pins per track, and `models.env` defines the model
+paths for your shell once `TRACK_ID` is set to `cuda` or `strix`.
+
 ```bash
 ./scripts/prefetch.sh --chapter 2
 ```
